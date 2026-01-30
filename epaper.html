@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HK EPAPER - দৈনিক ই-পেপার | Developed by HK IT LAB</title>
+    
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Font for Bangla Text -->
+    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Font Awesome Icons for Navigation -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <style>
+        /* Custom Styles and Animations */
+        * { font-family: 'Hind Siliguri', sans-serif; }
+
+        body {
+            overflow: hidden;
+            background-color: #e6e6e6; /* Base background from premium design */
+            color: #1f2937;
+        }
+
+        /* Ticker Marquee Animation */
+        @keyframes marquee {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(-100%); }
+        }
+        .animate-marquee {
+            animation: marquee 20s linear infinite;
+        }
+
+        /* Modal Animations */
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes scaleUp { 
+          from { opacity: 0; transform: scale(0.95); } 
+          to { opacity: 1; transform: scale(1); } 
+        }
+
+        /* Sidebar Transition for Mobile */
+        .sidebar-drawer {
+            transition: transform 0.3s ease-out;
+            transform: translateX(-100%);
+        }
+        .sidebar-drawer.open {
+            transform: translateX(0);
+        }
+
+        /* Custom Scrollbar for the viewer */
+        .viewer-area::-webkit-scrollbar { width: 6px; }
+        .viewer-area::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        .viewer-area::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        /* Disable user selection on paper */
+        .select-none { user-select: none; }
+    </style>
+</head>
+<body class="flex flex-col h-screen antialiased">
+
+    <!-- Mock Data & Constants (Implemented in JS for realism) -->
+    <script>
+        const TOTAL_PAGES = 8;
+        const MOCK_PAGES = Array.from({ length: TOTAL_PAGES }, (_, i) => ({
+            id: i + 1,
+            url: `https://placehold.co/600x900/FFF/333?text=Page+${i + 1}`,
+            thumbnail: `https://placehold.co/150x225/EEE/333?text=${i + 1}`,
+            hotspots: i === 0 ? [
+                { id: 1, x: 5, y: 15, w: 90, h: 20, title: 'প্রধান শিরোনাম: ডিজিটাল বাংলাদেশের অগ্রযাত্রা', content: 'এখানে প্রধান সংবাদের বিস্তারিত বিবরণ থাকবে। ডিজিটাল বাংলাদেশের অগ্রগতি নিয়ে বিশেষ প্রতিবেদন...' },
+                { id: 2, x: 5, y: 40, w: 45, h: 25, title: 'ক্রীড়া সংবাদ: টাইগারদের জয়', content: 'বিশ্বকাপে বাংলাদেশের দুর্দান্ত পারফরম্যান্স...' }
+            ] : []
+        }));
+
+        const TICKER_NEWS = [
+            "ব্রেকিং: ই-পেপার এখন সম্পূর্ণ নতুন রূপে!",
+            "আবহাওয়া: আগামী ২৪ ঘণ্টায় বৃষ্টির সম্ভাবনা নেই।",
+            "ক্রিকেট: সাকিব আল হাসানের নতুন রেকর্ড।",
+            "অর্থনীতি: রেমিট্যান্স প্রবাহে উর্ধ্বগতি।"
+        ];
+    </script>
+
+
+    <!-- 1. Header (Top Bar) -->
+    <header class="h-16 bg-white/80 backdrop-blur-md border-b border-gray-200 flex items-center justify-between px-4 md:px-6 z-20 sticky top-0 shadow-sm">
+        <div class="flex items-center gap-4">
+            <button 
+                id="menuToggle"
+                onclick="toggleSidebar(true)"
+                class="p-2 hover:bg-gray-100 rounded-full transition-colors"
+            >
+                <i class="fas fa-bars text-gray-700"></i>
+            </button>
+            <div class="flex flex-col">
+                <h1 class="text-2xl font-bold text-red-700 leading-none tracking-tight font-serif">HK EPAPER</h1>
+                <span class="text-[10px] text-gray-600 font-bold -mt-0.5">Developed by HK IT LAB</span>
+                <span class="text-xs text-gray-500 mt-1 font-medium" id="currentDate">বুধবার, ১৯ নভেম্বর ২০২৫</span>
+            </div>
+        </div>
+
+        <div class="hidden md:flex items-center bg-gray-100 rounded-full px-4 py-1.5 border border-gray-200">
+            <i class="far fa-calendar-alt text-gray-500 mr-2"></i>
+            <select class="bg-transparent border-none text-sm font-semibold text-gray-700 focus:ring-0 cursor-pointer outline-none">
+                <option>১৯ নভেম্বর ২০২৫</option>
+                <option>১৮ নভেম্বর ২০২৫</option>
+                <option>১৭ নভেম্বর ২০২৫</option>
+            </select>
+        </div>
+
+        <div class="flex items-center gap-2">
+            <button class="hidden sm:flex items-center gap-2 px-4 py-2 bg-red-600 hover:bg-red-700 text-white text-sm font-medium rounded-lg transition-all shadow-lg shadow-red-600/30">
+                <i class="fas fa-download text-base"></i>
+                <span class="hidden md:inline">পিডিএফ</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- 2. News Ticker -->
+    <div class="bg-gray-900 text-white h-10 flex items-center overflow-hidden relative z-10 shadow-md">
+        <div class="bg-red-600 h-full px-4 flex items-center font-bold text-sm tracking-wider uppercase shrink-0 z-10 shadow-right">
+            <span class="animate-pulse mr-2 w-2 h-2 bg-white rounded-full"></span>
+            আপডেট
+        </div>
+        <div id="tickerContent" class="whitespace-nowrap animate-marquee flex items-center">
+            <!-- Content filled by JS -->
+        </div>
+    </div>
+
+    <!-- 3. Main Viewer Area -->
+    <main class="flex-1 relative overflow-hidden bg-[#e6e6e6] flex items-center justify-center cursor-default select-none">
+        
+        <!-- Background Texture -->
+        <div class="absolute inset-0 opacity-5 pointer-events-none" 
+             style="background-image: radial-gradient(#000 1px, transparent 1px); background-size: 20px 20px;"></div>
+
+        <!-- Paper Container (Zoom/Pan Target) -->
+        <div 
+          id="paperContainer"
+          class="relative transition-transform duration-200 ease-out"
+          style="transform: scale(1) translate(0px, 0px);"
+          onmousedown="handleMouseDown(event)"
+          onmousemove="handleMouseMove(event)"
+          onmouseup="handleMouseUp(event)"
+          onmouseleave="handleMouseUp(event)"
+        >
+            <!-- The Paper Sheet -->
+            <div id="paperSheet" class="relative bg-white shadow-2xl shadow-black/20 w-[350px] md:w-[600px] min-h-[900px] mx-auto select-none">
+                
+                <!-- Loading State (Skeleton) -->
+                <div id="loadingOverlay" class="absolute inset-0 z-30 bg-white flex flex-col items-center justify-center hidden">
+                    <div class="w-12 h-12 border-4 border-red-200 border-t-red-600 rounded-full animate-spin mb-4"></div>
+                    <div class="w-3/4 space-y-4 opacity-50 animate-pulse">
+                        <div class="h-8 bg-gray-200 rounded w-3/4 mx-auto"></div>
+                        <div class="h-64 bg-gray-200 rounded w-full"></div>
+                        <div class="h-4 bg-gray-200 rounded w-5/6 mx-auto"></div>
+                        <div class="h-4 bg-gray-200 rounded w-4/6 mx-auto"></div>
+                    </div>
+                </div>
+
+                <!-- Page Image -->
+                <img id="currentPageImg" src="" alt="Newspaper Page" class="w-full h-full object-cover pointer-events-none" oncontextmenu="return false;" ondragstart="return false;">
+
+                <!-- Hotspots Layer -->
+                <div id="hotspotsLayer">
+                    <!-- Hotspots will be injected here by JS -->
+                </div>
+
+                <!-- Paper Fold Gradient Effect -->
+                <div class="absolute inset-y-0 left-0 w-8 bg-gradient-to-r from-black/5 to-transparent pointer-events-none"></div>
+            </div>
+        </div>
+    </main>
+
+    <!-- 4. Sidebar / Page Selector (Mobile Drawer) -->
+    <div id="sidebar" class="sidebar-drawer fixed top-0 left-0 h-full w-72 bg-white z-40 shadow-2xl transition-all duration-300">
+        <div class="p-5 border-b border-gray-100 flex justify-between items-center bg-gradient-to-r from-red-700 to-red-600 text-white">
+            <h2 class="font-bold text-lg">সকল পাতা</h2>
+            <button onclick="toggleSidebar(false)" class="hover:bg-white/20 p-1 rounded"><i class="fas fa-times"></i></button>
+        </div>
+        
+        <div id="thumbnailList" class="overflow-y-auto h-[calc(100%-60px)] p-4 space-y-4 bg-gray-50">
+            <!-- Thumbnails inserted here by JS -->
+        </div>
+    </div>
+    <div id="sidebarOverlay" class="fixed inset-0 bg-black/50 z-30 opacity-0 pointer-events-none transition-opacity duration-300" onclick="toggleSidebar(false)"></div>
+
+
+    <!-- 5. Bottom Controls (Floating Glass) -->
+    <div class="fixed bottom-6 left-1/2 -translate-x-1/2 z-30">
+        <div class="flex items-center gap-2 md:gap-4 p-2 md:p-3 bg-black/80 backdrop-blur-md rounded-full shadow-2xl border border-white/10 text-white">
+          
+            <button 
+                onclick="changePage(-1)"
+                id="prevPageBtn"
+                class="p-2 hover:bg-white/20 rounded-full disabled:opacity-30 disabled:hover:bg-transparent transition-all active:scale-95"
+            >
+                <i class="fas fa-chevron-left text-2xl"></i>
+            </button>
+
+            <div class="px-4 font-medium font-mono text-sm md:text-base flex items-center gap-2 select-none">
+                <span id="currentPageDisplay" class="text-red-400">01</span>
+                <span class="text-gray-500">/</span>
+                <span id="totalPagesDisplay">08</span>
+            </div>
+
+            <button 
+                onclick="changePage(1)"
+                id="nextPageBtn"
+                class="p-2 hover:bg-white/20 rounded-full disabled:opacity-30 disabled:hover:bg-transparent transition-all active:scale-95"
+            >
+                <i class="fas fa-chevron-right text-2xl"></i>
+            </button>
+
+            <div class="w-px h-6 bg-gray-600 mx-1 md:mx-2"></div>
+
+            <button onclick="handleZoomOut()" class="p-2 hover:bg-white/20 rounded-full transition-all active:scale-95">
+                <i class="fas fa-search-minus text-xl"></i>
+            </button>
+            
+            <span id="zoomDisplay" class="text-xs w-8 text-center hidden md:inline-block">100%</span>
+            
+            <button onclick="handleZoomIn()" class="p-2 hover:bg-white/20 rounded-full transition-all active:scale-95">
+                <i class="fas fa-search-plus text-xl"></i>
+            </button>
+
+        </div>
+    </div>
+
+    <!-- 6. News Reading Modal -->
+    <div id="newsModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm hidden" style="animation: fadeIn 0.2s ease-out forwards;">
+      <div id="modalContent" class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl overflow-hidden" style="animation: scaleUp 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;">
+        <div class="flex justify-between items-center p-5 border-b border-gray-100">
+          <h3 id="modalTitle" class="text-xl font-bold text-red-700 font-serif">সংবাদ শিরোনাম</h3>
+          <button onclick="closeModal()" class="p-2 hover:bg-gray-100 rounded-full transition-colors">
+            <i class="fas fa-times text-gray-700"></i>
+          </button>
+        </div>
+        <div class="p-6 max-h-[60vh] overflow-y-auto">
+          <div class="w-full h-48 bg-gray-200 rounded-lg mb-4 flex items-center justify-center text-gray-500">
+            <span class="text-sm">High Quality Image Preview</span>
+          </div>
+          <p id="modalBody" class="text-gray-700 leading-relaxed text-lg"></p>
+          <p class="mt-4 text-gray-600">
+            লরেম ইপসাম ডলার সিট আমেত, কনসেক্টেচার অ্যাডিপিস্কিং এলিট। 
+          </p>
+        </div>
+        <div class="p-5 border-t border-gray-100 bg-gray-50 flex justify-between">
+          <button class="flex items-center gap-2 px-4 py-2 text-sm font-medium text-gray-600 hover:text-blue-600 transition-colors">
+            <i class="fas fa-share-alt text-base"></i> শেয়ার করুন
+          </button>
+          <button class="px-6 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors shadow-lg shadow-red-600/20">
+            বিস্তারিত পড়ুন
+          </button>
+        </div>
+      </div>
+    </div>
+
+
+    <!-- 7. JavaScript Logic -->
+    <script>
+        // --- State Management ---
+        let currentPage = 1;
+        let zoom = 1.0;
+        let panPosition = { x: 0, y: 0 };
+        let isDragging = false;
+        let dragStart = { x: 0, y: 0 };
+        let isLoading = true;
+
+        // --- DOM Elements ---
+        const pageImg = document.getElementById('currentPageImg');
+        const paperContainer = document.getElementById('paperContainer');
+        const paperSheet = document.getElementById('paperSheet');
+        const hotspotsLayer = document.getElementById('hotspotsLayer');
+        const thumbnailList = document.getElementById('thumbnailList');
+        const modal = document.getElementById('newsModal');
+        const sidebar = document.getElementById('sidebar');
+        const sidebarOverlay = document.getElementById('sidebarOverlay');
+        const loadingOverlay = document.getElementById('loadingOverlay');
+
+        // --- Core Functions ---
+        
+        function updateUI() {
+            // 1. Zoom and Pan
+            paperContainer.style.transform = `scale(${zoom}) translate(${panPosition.x / zoom}px, ${panPosition.y / zoom}px)`;
+            
+            // 2. Page Indicator
+            document.getElementById('currentPageDisplay').textContent = String(currentPage).padStart(2, '0');
+            document.getElementById('totalPagesDisplay').textContent = String(TOTAL_PAGES).padStart(2, '0');
+            
+            // 3. Zoom Display
+            document.getElementById('zoomDisplay').textContent = `${Math.round(zoom * 100)}%`;
+
+            // 4. Navigation Button State
+            document.getElementById('prevPageBtn').disabled = currentPage === 1;
+            document.getElementById('nextPageBtn').disabled = currentPage === TOTAL_PAGES;
+
+            // 5. Drag cursor update
+            paperContainer.style.cursor = zoom > 1 ? 'grab' : 'default';
+
+            // 6. Active Thumbnail Highlight
+            document.querySelectorAll('.thumbnail-item').forEach(el => el.classList.remove('ring-2', 'ring-red-500', 'bg-white', 'shadow-md'));
+            const activeThumb = document.getElementById(`thumb-${currentPage}`);
+            if (activeThumb) {
+                activeThumb.classList.add('ring-2', 'ring-red-500', 'bg-white', 'shadow-md');
+                activeThumb.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+        }
+        
+        function generateHotspots(hotspots) {
+            hotspotsLayer.innerHTML = '';
+            hotspots.forEach(spot => {
+                const div = document.createElement('div');
+                div.className = "absolute group cursor-pointer z-20 border-2 border-red-500/0 hover:border-red-600 hover:bg-red-500/10 transition-all duration-300";
+                div.style.cssText = `
+                    top: ${spot.y}%;
+                    left: ${spot.x}%;
+                    width: ${spot.w}%;
+                    height: ${spot.h}%;
+                `;
+                div.onclick = (e) => {
+                    // Prevent click if mouse up detected dragging
+                    if (!isDragging) { openModal(spot.title, spot.content); }
+                };
+
+                div.innerHTML = `
+                    <div class="absolute -top-2 -right-2 w-4 h-4 bg-red-600 rounded-full shadow-lg opacity-0 group-hover:opacity-100 transition-opacity animate-bounce flex items-center justify-center">
+                        <span class="w-full h-full rounded-full bg-red-500 animate-ping absolute"></span>
+                    </div>
+                    <div class="absolute bottom-2 right-2 bg-black/80 backdrop-blur text-white text-[10px] px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity transform translate-y-2 group-hover:translate-y-0">
+                        ক্লিক করুন
+                    </div>
+                `;
+                hotspotsLayer.appendChild(div);
+            });
+        }
+
+        function loadPage(pageId) {
+            if (pageId < 1 || pageId > TOTAL_PAGES || pageId === currentPage) return;
+
+            currentPage = pageId;
+            const pageData = MOCK_PAGES.find(p => p.id === pageId);
+
+            // Show Loading State (Skeleton)
+            loadingOverlay.classList.remove('hidden');
+            paperSheet.style.opacity = '0.5';
+
+            // Simulate Network Delay
+            setTimeout(() => {
+                pageImg.src = pageData.url;
+                generateHotspots(pageData.hotspots);
+                
+                // Hide Loading State
+                loadingOverlay.classList.add('hidden');
+                paperSheet.style.opacity = '1';
+
+                updateUI();
+            }, 800); // Wait 800ms for high-res image simulation
+        }
+
+        function changePage(direction) {
+            loadPage(currentPage + direction);
+        }
+
+        // --- Zoom & Pan Logic ---
+
+        function handleZoomIn() {
+            if (zoom < 3.0) {
+                zoom = Math.min(zoom + 0.5, 3.0);
+                updateUI();
+            }
+        }
+        function handleZoomOut() {
+            zoom = Math.max(zoom - 0.5, 1.0);
+            if (zoom === 1.0) {
+                // Reset pan when zoom returns to 1.0
+                panPosition = { x: 0, y: 0 };
+            }
+            updateUI();
+        }
+
+        function handleMouseDown(e) {
+            if (zoom > 1.0) {
+                isDragging = true;
+                dragStart = { x: e.clientX - panPosition.x, y: e.clientY - panPosition.y };
+                paperContainer.style.cursor = 'grabbing';
+            }
+        }
+
+        function handleMouseMove(e) {
+            if (isDragging && zoom > 1.0) {
+                e.preventDefault();
+                panPosition = {
+                    x: e.clientX - dragStart.x,
+                    y: e.clientY - dragStart.y
+                };
+                updateUI();
+            }
+        }
+
+        function handleMouseUp(e) {
+            isDragging = false;
+            paperContainer.style.cursor = zoom > 1.0 ? 'grab' : 'default';
+        }
+        
+        // --- Modal Logic ---
+
+        function openModal(title, content) {
+            document.getElementById('modalTitle').textContent = title;
+            document.getElementById('modalBody').textContent = content;
+            modal.classList.remove('hidden');
+        }
+
+        function closeModal() {
+            modal.classList.add('hidden');
+        }
+
+        // --- Sidebar Logic (Mobile) ---
+
+        function toggleSidebar(open) {
+            if (open) {
+                sidebar.classList.add('open');
+                sidebarOverlay.classList.remove('opacity-0', 'pointer-events-none');
+            } else {
+                sidebar.classList.remove('open');
+                sidebarOverlay.classList.add('opacity-0', 'pointer-events-none');
+            }
+        }
+
+        // --- Initialisation ---
+
+        function init() {
+            // 1. Setup Ticker
+            const tickerHtml = TICKER_NEWS.map(news => `
+                <span class="mx-8 text-sm font-medium text-gray-300 inline-flex items-center">
+                    <span class="w-1.5 h-1.5 bg-gray-500 rounded-full mr-3"></span>
+                    ${news}
+                </span>
+            `).join('');
+            document.getElementById('tickerContent').innerHTML = tickerHtml;
+
+            // 2. Setup Thumbnails
+            MOCK_PAGES.forEach(page => {
+                const div = document.createElement('div');
+                div.id = `thumb-${page.id}`;
+                div.className = `thumbnail-item group cursor-pointer rounded-xl p-2 transition-all duration-200 hover:bg-white hover:shadow-sm`;
+                div.onclick = () => { loadPage(page.id); toggleSidebar(false); };
+                div.innerHTML = `
+                    <div class="relative aspect-[2/3] overflow-hidden rounded-lg mb-2 bg-gray-200">
+                        <img src="${page.thumbnail}" alt="Page ${page.id}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                    </div>
+                    <p class="text-center text-sm font-medium text-gray-600">পাতা ${page.id}</p>
+                `;
+                thumbnailList.appendChild(div);
+            });
+
+            // 3. Load first page
+            loadPage(1); 
+            // The loadPage(1) call will also call updateUI() which sets the initial state
+        }
+
+        window.onload = init;
+    </script>
+</body>
+</html>
